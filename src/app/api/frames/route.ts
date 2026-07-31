@@ -66,7 +66,7 @@ function buildOrderBy(
 // GET /api/frames
 //   ?sort=manufacturer|style|color|description|cost|retailCost|size|inStock|createdAt
 //   &dir=asc|desc
-//   &q=foo                          full-text-ish search across all fields
+//   &q=foo                          search manufacturer, style, color, description, or barcode
 //   &manufacturer=Ray-Ban,Oakley    one or more (comma separated)
 //   &desc=RB3025                    descriptions starting with this prefix
 //   &hideOut=1                      hide frames with zero in stock (default: show all)
@@ -122,6 +122,7 @@ export async function GET(req: Request) {
         { style: { contains: q, mode: "insensitive" } },
         { color: { contains: q, mode: "insensitive" } },
         { description: { contains: q, mode: "insensitive" } },
+        { items: { some: { barcode: { contains: q, mode: "insensitive" } } } },
       ],
     });
   }

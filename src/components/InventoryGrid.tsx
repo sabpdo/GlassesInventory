@@ -258,7 +258,7 @@ export function InventoryGrid() {
         <input
           ref={searchRef}
           type="search"
-          placeholder='Search…  (press "/")'
+          placeholder='Search name, style, or barcode…  (press "/")'
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className="input w-60"
