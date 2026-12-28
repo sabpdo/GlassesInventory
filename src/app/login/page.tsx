@@ -43,9 +43,6 @@ function LoginForm() {
     <div className="mx-auto mt-16 max-w-md">
       <div className="card p-8">
         <h1 className="text-2xl font-semibold text-slate-900">Sign in</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Welcome back. Sign in to manage your inventory.
-        </p>
 
         <form className="mt-6 space-y-4" onSubmit={onSubmit}>
           <div>
@@ -104,9 +101,6 @@ function LoginForm() {
             >
               Continue with Google
             </button>
-            <p className="mt-2 text-center text-xs text-slate-400">
-              Google sign-in works once Google credentials are configured.
-            </p>
           </>
         ) : null}
 
