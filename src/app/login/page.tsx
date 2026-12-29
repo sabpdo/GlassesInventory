@@ -42,7 +42,13 @@ function LoginForm() {
   return (
     <div className="mx-auto mt-16 max-w-md">
       <div className="card p-8">
-        <h1 className="text-2xl font-semibold text-slate-900">Sign in</h1>
+        <h1 className="text-2xl font-semibold text-slate-900">
+          Glasses Inventory
+        </h1>
+        <p className="mt-2 text-sm text-slate-500">
+          Scan glasses to keep track of what&apos;s in stock for your office.
+        </p>
+        <h2 className="mt-6 text-lg font-semibold text-slate-900">Sign in</h2>
 
         <form className="mt-6 space-y-4" onSubmit={onSubmit}>
           <div>
