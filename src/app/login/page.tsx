@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
+import { WelcomeTour } from "@/components/WelcomeTour";
 
 function LoginForm() {
   const params = useSearchParams();
@@ -117,6 +118,7 @@ function LoginForm() {
           </a>
           . Joining an existing office? Ask its admin to add you.
         </p>
+        <WelcomeTour />
       </div>
     </div>
   );
