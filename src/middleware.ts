@@ -5,23 +5,19 @@ import type { NextRequest } from "next/server";
 // Public routes: no session required.
 const PUBLIC_PREFIXES = [
   "/login",
+  "/register",
   "/p/", // phone scanner pairing page
 ];
 
-const PUBLIC_EXACT = new Set(["/login"]);
+const PUBLIC_EXACT = new Set(["/login", "/register", "/api/register"]);
 
 function isPublicPath(pathname: string): boolean {
-  if (pathname === "/register") return false;
   if (PUBLIC_EXACT.has(pathname)) return true;
   return PUBLIC_PREFIXES.some((p) => p.endsWith("/") && pathname.startsWith(p));
 }
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-
-  if (pathname === "/register") {
-    return NextResponse.redirect(new URL("/login", req.url));
-  }
 
   // Edge must decode the same cookie NextAuth sets in production
   // (__Secure-next-auth.session-token on HTTPS).
@@ -56,5 +52,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api/auth|api/pair|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!api/auth|api/pair|api/register|_next/static|_next/image|favicon.ico).*)"],
 };

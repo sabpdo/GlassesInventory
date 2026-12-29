@@ -17,10 +17,12 @@ const adminLinks = [{ href: "/admin/users", label: "Team" }];
 export function Navbar({
   userEmail,
   userName,
+  officeName,
   isAdmin = false,
 }: {
   userEmail: string;
   userName?: string;
+  officeName?: string;
   isAdmin?: boolean;
 }) {
   const pathname = usePathname();
@@ -33,6 +35,7 @@ export function Navbar({
             <span className="text-lg font-semibold text-slate-900">
               Glasses Inventory
             </span>
+            {officeName ? <span className="hidden text-sm text-slate-500 md:block">{officeName}</span> : null}
             {isAdmin ? (
               <span
                 title="You're signed in as an admin"

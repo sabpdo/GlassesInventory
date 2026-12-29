@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { officeForUser } from "@/lib/office";
 import { FrameForm, type FrameFormValues } from "@/components/FrameForm";
 
 export const dynamic = "force-dynamic";
@@ -13,8 +16,11 @@ export default async function NewFramePage({
   let copiedFrom: { manufacturer: string; style: string } | null = null;
 
   if (searchParams.copyFrom) {
-    const source = await prisma.frame.findUnique({
-      where: { id: searchParams.copyFrom },
+    const session = await getServerSession(authOptions);
+    const userId = (session?.user as { id?: string } | undefined)?.id;
+    const office = userId ? await officeForUser(userId) : null;
+    const source = office ? await prisma.frame.findFirst({
+      where: { id: searchParams.copyFrom, officeId: office.id },
       select: {
         manufacturer: true,
         style: true,
@@ -23,7 +29,7 @@ export default async function NewFramePage({
         retailCost: true,
         size: true,
       },
-    });
+    }) : null;
     if (source) {
       initial = {
         manufacturer: source.manufacturer,

@@ -10,6 +10,7 @@ import {
   syncEnvAdminFlag,
 } from "@/lib/admin";
 import { findUserByLogin, getUserLogin, normalizeLogin } from "@/lib/users";
+import { officeForUser } from "@/lib/office";
 
 const providers: NextAuthOptions["providers"] = [
   CredentialsProvider({
@@ -96,6 +97,9 @@ export const authOptions: NextAuthOptions = {
         const dbUser = await findUserByLogin(login);
         if (dbUser?.active) {
           token.userId = dbUser.id;
+          const office = await officeForUser(dbUser.id);
+          (token as { officeId?: string }).officeId = office.id;
+          (token as { officeName?: string }).officeName = office.name;
           (token as { isAdmin?: boolean }).isAdmin = isUserAdmin(dbUser);
         } else {
           delete (token as { userId?: string }).userId;
@@ -109,6 +113,8 @@ export const authOptions: NextAuthOptions = {
         (session.user as { id?: string }).id = token.userId as string;
       }
       if (session.user) {
+        (session.user as { officeId?: string }).officeId = (token as { officeId?: string }).officeId;
+        (session.user as { officeName?: string }).officeName = (token as { officeName?: string }).officeName;
         (session.user as { isAdmin?: boolean }).isAdmin = Boolean(
           (token as { isAdmin?: boolean }).isAdmin
         );

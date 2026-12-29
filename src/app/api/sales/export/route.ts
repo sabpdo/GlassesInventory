@@ -34,6 +34,7 @@ export async function GET(req: Request) {
 
   const items = await prisma.item.findMany({
     where: {
+      officeId: auth.officeId,
       status: "SOLD",
       soldAt: { gte: from, lte: to },
     },

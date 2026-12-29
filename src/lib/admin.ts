@@ -48,8 +48,9 @@ export function isUserAdmin(user: {
   return isAdminLogin(user.email) || isAdminLogin(user.username);
 }
 
-export async function countAdmins(exceptUserId?: string): Promise<number> {
+export async function countAdmins(exceptUserId?: string, officeId?: string): Promise<number> {
   const users = await prisma.user.findMany({
+    where: officeId ? { officeId } : undefined,
     select: { id: true, email: true, username: true, isAdmin: true },
   });
   return users.filter((u) => {

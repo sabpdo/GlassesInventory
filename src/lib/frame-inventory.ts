@@ -12,6 +12,7 @@ export async function addFrameInventory(
   prisma: PrismaClient,
   frameId: string,
   userId: string,
+  officeId: string,
   { quantity, barcode, markSold, soldPrice }: InventoryInput
 ) {
   let firstItemId: string | null = null;
@@ -19,7 +20,7 @@ export async function addFrameInventory(
   if (barcode) {
     try {
       const item = await prisma.item.create({
-        data: { barcode, frameId, createdById: userId },
+        data: { barcode, frameId, officeId, createdById: userId },
       });
       firstItemId = item.id;
     } catch (e) {
@@ -39,18 +40,19 @@ export async function addFrameInventory(
     if (count > 0) {
       if (count === 1) {
         const item = await prisma.item.create({
-          data: { frameId, createdById: userId },
+          data: { frameId, officeId, createdById: userId },
         });
         firstItemId = item.id;
       } else {
         await prisma.item.createMany({
           data: Array.from({ length: count }, () => ({
             frameId,
+            officeId,
             createdById: userId,
           })),
         });
         const first = await prisma.item.findFirst({
-          where: { frameId },
+          where: { frameId, officeId },
           orderBy: { createdAt: "desc" },
           select: { id: true },
         });
@@ -72,7 +74,7 @@ export async function addFrameInventory(
   }
 
   return prisma.item.count({
-    where: { frameId, status: "IN_STOCK" },
+    where: { frameId, officeId, status: "IN_STOCK" },
   });
 }
 

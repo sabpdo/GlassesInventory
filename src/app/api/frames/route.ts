@@ -71,6 +71,8 @@ function buildOrderBy(
 //   &desc=RB3025                    descriptions starting with this prefix
 //   &hideOut=1                      hide frames with zero in stock (default: show all)
 export async function GET(req: Request) {
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
   const { searchParams } = new URL(req.url);
   const sortParam = searchParams.get("sort") ?? "manufacturer";
   const sort: FrameSortField = isFrameSortField(sortParam)
@@ -96,7 +98,7 @@ export async function GET(req: Request) {
 
   const orderBy = buildOrderBy(sort, dir);
 
-  const conditions: Prisma.FrameWhereInput[] = [];
+  const conditions: Prisma.FrameWhereInput[] = [{ officeId: auth.officeId }];
   if (hideOutOfStock) {
     conditions.push({ items: { some: { status: "IN_STOCK" } } });
   }
@@ -186,9 +188,10 @@ export async function POST(req: Request) {
 
   frameData.manufacturer = await resolveManufacturer(
     prisma,
+    auth.officeId,
     frameData.manufacturer
   );
-  frameData.color = await resolveColor(prisma, frameData.color);
+  frameData.color = await resolveColor(prisma, auth.officeId, frameData.color);
 
   const inventoryInput = {
     quantity,
@@ -198,8 +201,8 @@ export async function POST(req: Request) {
   };
 
   if (addToExistingFrameId) {
-    const existing = await prisma.frame.findUnique({
-      where: { id: addToExistingFrameId },
+    const existing = await prisma.frame.findFirst({
+      where: { id: addToExistingFrameId, officeId: auth.officeId },
     });
     if (!existing) {
       return NextResponse.json({ error: "Frame not found." }, { status: 404 });
@@ -209,6 +212,7 @@ export async function POST(req: Request) {
         prisma,
         existing.id,
         auth.userId,
+        auth.officeId,
         inventoryInput
       );
       return NextResponse.json({ ...existing, inStock }, { status: 200 });
@@ -221,7 +225,7 @@ export async function POST(req: Request) {
   }
 
   if (!confirmDuplicate) {
-    const match = await findMatchingFrame(prisma, {
+    const match = await findMatchingFrame(prisma, auth.officeId, {
       manufacturer: frameData.manufacturer,
       style: frameData.style,
       color: frameData.color,
@@ -249,7 +253,7 @@ export async function POST(req: Request) {
   }
 
   const frame = await prisma.frame.create({
-    data: { ...frameData, createdById: auth.userId },
+    data: { ...frameData, officeId: auth.officeId, createdById: auth.userId },
   });
 
   let inStock = 0;
@@ -258,11 +262,12 @@ export async function POST(req: Request) {
       prisma,
       frame.id,
       auth.userId,
+      auth.officeId,
       inventoryInput
     );
   } catch (e) {
     await prisma.frame
-      .delete({ where: { id: frame.id } })
+      .deleteMany({ where: { id: frame.id, officeId: auth.officeId } })
       .catch(() => undefined);
     if (e instanceof InventoryError) {
       return NextResponse.json({ error: e.message }, { status: e.status });

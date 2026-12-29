@@ -26,7 +26,7 @@ export async function POST(req: Request, { params }: RouteParams) {
   // of the UPDATE. Two parallel sellers can't both succeed.
   const soldAt = new Date();
   const update = await prisma.item.updateMany({
-    where: { id: params.id, status: "IN_STOCK" },
+    where: { id: params.id, officeId: auth.officeId, status: "IN_STOCK" },
     data: {
       status: "SOLD",
       soldAt,
@@ -38,7 +38,7 @@ export async function POST(req: Request, { params }: RouteParams) {
   if (update.count === 0) {
     // Either the item doesn't exist, or it was already sold (potentially
     // by another user that beat us by a millisecond).
-    const existing = await prisma.item.findUnique({ where: { id: params.id } });
+    const existing = await prisma.item.findFirst({ where: { id: params.id, officeId: auth.officeId } });
     if (!existing) {
       return NextResponse.json({ error: "Item not found" }, { status: 404 });
     }
@@ -48,8 +48,8 @@ export async function POST(req: Request, { params }: RouteParams) {
     );
   }
 
-  const item = await prisma.item.findUnique({
-    where: { id: params.id },
+  const item = await prisma.item.findFirst({
+    where: { id: params.id, officeId: auth.officeId },
     include: { frame: true, soldBy: { select: { name: true, email: true } } },
   });
   return NextResponse.json(item);

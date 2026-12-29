@@ -10,7 +10,7 @@ export async function POST() {
   if (!auth.ok) return auth.response;
 
   await prisma.pairingSession
-    .deleteMany({ where: { expiresAt: { lt: new Date() } } })
+    .deleteMany({ where: { officeId: auth.officeId, expiresAt: { lt: new Date() } } })
     .catch(() => undefined);
 
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -19,6 +19,7 @@ export async function POST() {
       const session = await prisma.pairingSession.create({
         data: {
           code,
+          officeId: auth.officeId,
           expiresAt: new Date(Date.now() + PAIRING_TTL_MS),
         },
       });

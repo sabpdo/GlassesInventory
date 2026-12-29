@@ -51,7 +51,7 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
   if (!auth.ok) return auth.response;
 
   await prisma.pairingSession.deleteMany({
-    where: { code: normalizeCode(params.code) },
+    where: { code: normalizeCode(params.code), officeId: auth.officeId },
   });
   return NextResponse.json({ ok: true });
 }

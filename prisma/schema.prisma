@@ -11,6 +11,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Office {
+  id         String   @id @default(cuid())
+  name       String
+  slug       String   @unique
+  isOriginal Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  users      User[]
+  frames     Frame[]
+  items      Item[]
+  pairingSessions PairingSession[]
+  inventoryEvents InventoryEvent[]
+}
+
 model User {
   id        String   @id @default(cuid())
   email     String?  @unique // optional; used for Google sign-in
@@ -27,6 +41,9 @@ model User {
   itemsCreated  Item[]  @relation("ItemCreator")
   itemsSold     Item[]  @relation("ItemSeller")
   inventoryEvents InventoryEvent[] @relation("InventoryEventActor")
+  officeId  String?
+  office    Office?  @relation(fields: [officeId], references: [id], onDelete: SetNull)
+  @@index([officeId])
 }
 
 // A Frame is a unique glasses style (Manufacturer + Style + Color combo).
@@ -50,7 +67,10 @@ model Frame {
   // user is later deleted.
   createdById String?
   createdBy   User?   @relation("FrameCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  officeId String?
+  office   Office? @relation(fields: [officeId], references: [id], onDelete: SetNull)
 
+  @@index([officeId])
   @@index([manufacturer])
   @@index([description])
 }
@@ -64,7 +84,9 @@ model Item {
   // Optional: older / damaged frames may not have a barcode. Multiple
   // null values are allowed (Postgres treats NULLs as distinct under
   // UNIQUE), and these items show up as "—" in the items table.
-  barcode   String?   @unique
+  barcode   String?
+  officeId  String?
+  office    Office? @relation(fields: [officeId], references: [id], onDelete: SetNull)
   frameId   String
   status    String    @default("IN_STOCK") // "IN_STOCK" | "SOLD"
   soldAt    DateTime?
@@ -81,6 +103,8 @@ model Item {
   soldById    String?
   soldBy      User?   @relation("ItemSeller", fields: [soldById], references: [id], onDelete: SetNull)
 
+  @@unique([officeId, barcode])
+  @@index([officeId])
   @@index([frameId])
   @@index([status])
 }
@@ -95,6 +119,8 @@ model PairingSession {
   lastBarcodeAt DateTime?
   createdAt     DateTime  @default(now())
   expiresAt     DateTime
+  officeId      String?
+  office        Office? @relation(fields: [officeId], references: [id], onDelete: SetNull)
 
   @@index([expiresAt])
 }
@@ -118,7 +144,10 @@ model InventoryEvent {
   itemStatus   String?
   inStockCount Int?
   soldCount    Int?
+  officeId     String?
+  office       Office? @relation(fields: [officeId], references: [id], onDelete: SetNull)
 
+  @@index([officeId])
   @@index([occurredAt])
   @@index([kind])
 }

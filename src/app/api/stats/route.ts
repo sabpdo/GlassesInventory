@@ -52,14 +52,15 @@ export async function GET(req: Request) {
 
   const [items, frameCount, framesInStock, deletionEvents] = await Promise.all([
     prisma.item.findMany({
+      where: { officeId: auth.officeId },
       select: { createdAt: true, soldAt: true, soldPrice: true },
     }),
-    prisma.frame.count(),
+    prisma.frame.count({ where: { officeId: auth.officeId } }),
     prisma.frame.count({
-      where: { items: { some: { status: "IN_STOCK" } } },
+      where: { officeId: auth.officeId, items: { some: { status: "IN_STOCK" } } },
     }),
     prisma.inventoryEvent.findMany({
-      where: { occurredAt: { gte: rangeStart, lte: rangeEnd } },
+      where: { officeId: auth.officeId, occurredAt: { gte: rangeStart, lte: rangeEnd } },
       include: {
         actor: { select: { name: true, email: true, username: true } },
       },

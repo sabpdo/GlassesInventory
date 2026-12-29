@@ -105,8 +105,11 @@ function LoginForm() {
         ) : null}
 
         <p className="mt-6 border-t border-slate-200 pt-5 text-center text-sm text-slate-500">
-          Need an account? Contact your administrator — self-registration is
-          disabled.
+          New office?{" "}
+          <a href="/register" className="font-medium text-brand-700 hover:underline">
+            Register your office
+          </a>
+          . Joining an existing office? Ask its admin to add you.
         </p>
       </div>
     </div>

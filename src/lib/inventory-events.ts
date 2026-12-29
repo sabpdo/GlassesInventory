@@ -22,7 +22,9 @@ export async function logItemDeleted(
     barcode: string | null;
     status: string;
     frameId: string;
+    officeId?: string | null;
     frame: {
+      officeId?: string | null;
       manufacturer: string;
       style: string;
       color: string;
@@ -33,6 +35,7 @@ export async function logItemDeleted(
   await prisma.inventoryEvent.create({
     data: {
       kind: "ITEM_DELETED",
+      officeId: item.officeId ?? item.frame.officeId ?? null,
       actorId,
       itemId: item.id,
       frameId: item.frameId,
@@ -51,6 +54,7 @@ export async function logFrameDeleted(
   actorId: string,
   frame: {
     id: string;
+    officeId?: string | null;
     manufacturer: string;
     style: string;
     color: string;
@@ -61,6 +65,7 @@ export async function logFrameDeleted(
   await prisma.inventoryEvent.create({
     data: {
       kind: "FRAME_DELETED",
+      officeId: frame.officeId ?? null,
       actorId,
       frameId: frame.id,
       manufacturer: frame.manufacturer,

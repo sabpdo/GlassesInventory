@@ -72,7 +72,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     );
   }
 
-  const target = await prisma.user.findUnique({ where: { id: params.id } });
+  const target = await prisma.user.findFirst({ where: { id: params.id, officeId: auth.officeId } });
   if (!target) {
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
@@ -101,7 +101,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
         { status: 403 }
       );
     }
-    const remaining = await countAdmins(target.id);
+    const remaining = await countAdmins(target.id, auth.officeId);
     if (remaining === 0) {
       return NextResponse.json(
         { error: "At least one admin is required." },
@@ -165,7 +165,7 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
 
-  const target = await prisma.user.findUnique({ where: { id: params.id } });
+  const target = await prisma.user.findFirst({ where: { id: params.id, officeId: auth.officeId } });
   if (!target) {
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
@@ -184,6 +184,6 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
     );
   }
 
-  await prisma.user.delete({ where: { id: params.id } });
+  await prisma.user.deleteMany({ where: { id: params.id, officeId: auth.officeId } });
   return NextResponse.json({ ok: true });
 }

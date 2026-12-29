@@ -47,6 +47,7 @@ export async function GET() {
   await syncEnvAdminsToDb();
 
   const users = await prisma.user.findMany({
+    where: { officeId: auth.officeId },
     orderBy: { createdAt: "asc" },
     select: userSelect,
   });
@@ -86,6 +87,7 @@ export async function POST(req: Request) {
       email: loginFields.email ?? null,
       username: loginFields.username ?? null,
       name: name || null,
+      officeId: auth.officeId,
       password: await bcrypt.hash(password, 10),
       active: true,
     },

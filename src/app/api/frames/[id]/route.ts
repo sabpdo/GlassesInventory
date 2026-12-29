@@ -24,8 +24,10 @@ const updateSchema = z.object({
 type RouteParams = { params: { id: string } };
 
 export async function GET(_req: Request, { params }: RouteParams) {
-  const frame = await prisma.frame.findUnique({
-    where: { id: params.id },
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const frame = await prisma.frame.findFirst({
+    where: { id: params.id, officeId: auth.officeId },
     include: {
       items: { orderBy: { createdAt: "desc" } },
       _count: { select: { items: { where: { status: "IN_STOCK" } } } },
@@ -53,13 +55,12 @@ export async function PUT(req: Request, { params }: RouteParams) {
     );
   }
   const data = parsed.data;
-  data.manufacturer = await resolveManufacturer(prisma, data.manufacturer);
-  data.color = await resolveColor(prisma, data.color);
+  data.manufacturer = await resolveManufacturer(prisma, auth.officeId, data.manufacturer);
+  data.color = await resolveColor(prisma, auth.officeId, data.color);
 
-  const frame = await prisma.frame.update({
-    where: { id: params.id },
-    data,
-  });
+  const existing = await prisma.frame.findFirst({ where: { id: params.id, officeId: auth.officeId } });
+  if (!existing) return NextResponse.json({ error: "Frame not found" }, { status: 404 });
+  const frame = await prisma.frame.update({ where: { id: existing.id }, data });
   return NextResponse.json(frame);
 }
 
@@ -72,8 +73,12 @@ export async function DELETE(req: Request, { params }: RouteParams) {
   const { searchParams } = new URL(req.url);
   const force = searchParams.get("force") === "1";
 
+  const frame = await prisma.frame.findFirst({ where: { id: params.id, officeId: auth.officeId } });
+  if (!frame) {
+    return NextResponse.json({ error: "Frame not found" }, { status: 404 });
+  }
   const soldCount = await prisma.item.count({
-    where: { frameId: params.id, status: "SOLD" },
+    where: { frameId: params.id, officeId: auth.officeId, status: "SOLD" },
   });
   if (soldCount > 0 && !force) {
     return NextResponse.json(
@@ -85,19 +90,14 @@ export async function DELETE(req: Request, { params }: RouteParams) {
     );
   }
 
-  const frame = await prisma.frame.findUnique({ where: { id: params.id } });
-  if (!frame) {
-    return NextResponse.json({ error: "Frame not found" }, { status: 404 });
-  }
-
   const inStock = await prisma.item.count({
-    where: { frameId: params.id, status: "IN_STOCK" },
+    where: { frameId: params.id, officeId: auth.officeId, status: "IN_STOCK" },
   });
 
   await logFrameDeleted(prisma, auth.userId, frame, {
     inStock,
     sold: soldCount,
   });
-  await prisma.frame.delete({ where: { id: params.id } });
+  await prisma.frame.deleteMany({ where: { id: params.id, officeId: auth.officeId } });
   return NextResponse.json({ ok: true });
 }

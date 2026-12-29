@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
   const rows = await prisma.frame.findMany({
+    where: { officeId: auth.officeId },
     select: { manufacturer: true },
     distinct: ["manufacturer"],
   });

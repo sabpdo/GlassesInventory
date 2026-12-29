@@ -17,7 +17,7 @@ export async function PATCH(req: Request, { params }: RouteParams) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
 
-  const item = await prisma.item.findUnique({ where: { id: params.id } });
+  const item = await prisma.item.findFirst({ where: { id: params.id, officeId: auth.officeId } });
   if (!item) {
     return NextResponse.json({ error: "Item not found" }, { status: 404 });
   }
@@ -71,11 +71,12 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
 
-  const item = await prisma.item.findUnique({
-    where: { id: params.id },
+  const item = await prisma.item.findFirst({
+    where: { id: params.id, officeId: auth.officeId },
     include: {
       frame: {
         select: {
+          officeId: true,
           manufacturer: true,
           style: true,
           color: true,
@@ -90,7 +91,7 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
 
   try {
     await logItemDeleted(prisma, auth.userId, item);
-    await prisma.item.delete({ where: { id: params.id } });
+    await prisma.item.deleteMany({ where: { id: params.id, officeId: auth.officeId } });
     return NextResponse.json({ ok: true });
   } catch (e) {
     if (

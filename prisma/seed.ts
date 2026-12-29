@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
+  const office = await prisma.office.upsert({ where: { slug: "original-office" }, update: {}, create: { name: "Main Office", slug: "original-office", isOriginal: true } });
   const login = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD?.trim();
   const name = process.env.ADMIN_NAME?.trim() || "Admin";
@@ -18,7 +19,7 @@ async function main() {
     if (existing) {
       await prisma.user.update({
         where: { id: existing.id },
-        data: { password: hash, name, active: true, isAdmin: true },
+        data: { password: hash, name, active: true, isAdmin: true, officeId: office.id },
       });
     } else {
       await prisma.user.create({
@@ -28,6 +29,7 @@ async function main() {
           password: hash,
           active: true,
           isAdmin: true,
+          officeId: office.id,
         },
       });
     }
@@ -70,14 +72,14 @@ async function main() {
 
   for (const f of sampleFrames) {
     const existingFrame = await prisma.frame.findFirst({
-      where: { description: f.description },
+      where: { description: f.description, officeId: office.id },
     });
     if (!existingFrame) {
-      const frame = await prisma.frame.create({ data: f });
+      const frame = await prisma.frame.create({ data: { ...f, officeId: office.id } });
       await prisma.item.createMany({
         data: [
-          { barcode: `DEMO-${frame.id}-001`, frameId: frame.id },
-          { barcode: `DEMO-${frame.id}-002`, frameId: frame.id },
+          { barcode: `DEMO-${frame.id}-001`, frameId: frame.id, officeId: office.id },
+          { barcode: `DEMO-${frame.id}-002`, frameId: frame.id, officeId: office.id },
         ],
       });
     }

@@ -1,4 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { officeForUser } from "@/lib/office";
 import { prisma } from "@/lib/prisma";
 import { FrameDetail } from "@/components/FrameDetail";
 import { getUserDisplayName } from "@/lib/users";
@@ -10,8 +13,12 @@ export default async function FramePage({
 }: {
   params: { id: string };
 }) {
-  const frame = await prisma.frame.findUnique({
-    where: { id: params.id },
+  const session = await getServerSession(authOptions);
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) redirect("/login");
+  const office = await officeForUser(userId);
+  const frame = await prisma.frame.findFirst({
+    where: { id: params.id, officeId: office.id },
     include: {
       items: {
         orderBy: { createdAt: "desc" },

@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isUserAdmin, syncEnvAdminsToDb } from "@/lib/admin";
 import { frameLabel } from "@/lib/inventory-events";
+import { officeForUser } from "@/lib/office";
 import { getUserDisplayName, getUserLogin } from "@/lib/users";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import {
@@ -25,15 +26,16 @@ export default async function AdminUsersPage() {
   if (!isAdmin) redirect("/");
 
   await syncEnvAdminsToDb();
+  const office = await officeForUser(userId);
 
-  const users = await prisma.user.findMany({ orderBy: { createdAt: "asc" } });
+  const users = await prisma.user.findMany({ where: { officeId: office.id }, orderBy: { createdAt: "asc" } });
 
   const accessUsers: AdminUserRow[] = await Promise.all(
     users.map(async (u) => {
       const [itemsAdded, sold] = await Promise.all([
-        prisma.item.count({ where: { createdById: u.id } }),
+        prisma.item.count({ where: { createdById: u.id, officeId: office.id } }),
         prisma.item.aggregate({
-          where: { soldById: u.id },
+          where: { soldById: u.id, officeId: office.id },
           _count: { _all: true },
           _sum: { soldPrice: true },
         }),
@@ -57,6 +59,7 @@ export default async function AdminUsersPage() {
   const [recentAdded, recentSold, recentDeletions, shopTotals] =
     await Promise.all([
       prisma.item.findMany({
+        where: { officeId: office.id },
         orderBy: { createdAt: "desc" },
         take: 15,
         include: {
@@ -65,7 +68,7 @@ export default async function AdminUsersPage() {
         },
       }),
       prisma.item.findMany({
-        where: { soldAt: { not: null } },
+        where: { officeId: office.id, soldAt: { not: null } },
         orderBy: { soldAt: "desc" },
         take: 15,
         include: {
@@ -74,6 +77,7 @@ export default async function AdminUsersPage() {
         },
       }),
       prisma.inventoryEvent.findMany({
+        where: { officeId: office.id },
         orderBy: { occurredAt: "desc" },
         take: 15,
         include: {
@@ -81,9 +85,9 @@ export default async function AdminUsersPage() {
         },
       }),
       Promise.all([
-        prisma.item.count({ where: { status: "SOLD" } }),
+        prisma.item.count({ where: { officeId: office.id, status: "SOLD" } }),
         prisma.item.aggregate({
-          where: { status: "SOLD" },
+          where: { officeId: office.id, status: "SOLD" },
           _sum: { soldPrice: true },
         }),
       ]),
@@ -161,7 +165,7 @@ export default async function AdminUsersPage() {
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">Team</h1>
           <p className="text-sm text-slate-500">
-            {users.length} people · {soldCount} sold ·{" "}
+            {office.name} · {users.length} people · {soldCount} sold ·{" "}
             {formatCurrency(soldAgg._sum.soldPrice ?? 0)} revenue
           </p>
         </div>

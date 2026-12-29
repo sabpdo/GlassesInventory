@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   }
   const { barcode, frameId, quantity } = parsed.data;
 
-  const frame = await prisma.frame.findUnique({ where: { id: frameId } });
+  const frame = await prisma.frame.findFirst({ where: { id: frameId, officeId: auth.officeId } });
   if (!frame) {
     return NextResponse.json({ error: "Frame not found" }, { status: 404 });
   }
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
   if (barcode) {
     try {
       const item = await prisma.item.create({
-        data: { barcode, frameId, createdById: auth.userId },
+        data: { barcode, frameId, officeId: auth.officeId, createdById: auth.userId },
         include: { frame: true },
       });
       return NextResponse.json(item, { status: 201 });
@@ -67,6 +67,7 @@ export async function POST(req: Request) {
   const result = await prisma.item.createMany({
     data: Array.from({ length: quantity }, () => ({
       frameId,
+      officeId: auth.officeId,
       barcode: null,
       createdById: auth.userId,
     })),

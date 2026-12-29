@@ -22,6 +22,7 @@ function optionalTextWhere(
 /** Find an existing frame with the same identity (vendor, style, color, description, size). */
 export async function findMatchingFrame(
   prisma: PrismaClient,
+  officeId: string,
   input: FrameMatchInput
 ) {
   const manufacturer = input.manufacturer.trim();
@@ -31,6 +32,7 @@ export async function findMatchingFrame(
 
   return prisma.frame.findFirst({
     where: {
+      officeId,
       AND: [
         { manufacturer: { equals: manufacturer, mode: "insensitive" } },
         { style: { equals: style, mode: "insensitive" } },

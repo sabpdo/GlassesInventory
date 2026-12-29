@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireUser } from "@/lib/session";
 import { COMMON_MANUFACTURERS } from "@/lib/manufacturers";
 
 // Reads from the DB on every request — no static prerender.
@@ -15,7 +16,10 @@ export const dynamic = "force-dynamic";
 // Deduped case-insensitively (preferring the casing already in the DB) and
 // sorted alphabetically.
 export async function GET() {
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
   const rows = await prisma.frame.findMany({
+    where: { officeId: auth.officeId },
     select: { manufacturer: true },
     distinct: ["manufacturer"],
   });

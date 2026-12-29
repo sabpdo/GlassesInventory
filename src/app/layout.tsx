@@ -25,6 +25,7 @@ export default async function RootLayout({
             <Navbar
               userEmail={session.user?.email ?? ""}
               userName={session.user?.name ?? undefined}
+              officeName={(session.user as { officeName?: string } | undefined)?.officeName}
               isAdmin={Boolean(
                 (session.user as { isAdmin?: boolean } | undefined)?.isAdmin
               )}
