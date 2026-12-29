@@ -9,7 +9,16 @@ const PUBLIC_PREFIXES = [
   "/p/", // phone scanner pairing page
 ];
 
-const PUBLIC_EXACT = new Set(["/login", "/register", "/api/register"]);
+const PUBLIC_EXACT = new Set([
+  "/login",
+  "/register",
+  "/api/register",
+  // Brand assets must load logged out for tab icons and link previews.
+  "/favicon.svg",
+  "/favicon-32.png",
+  "/apple-touch-icon.png",
+  "/opengraph-image",
+]);
 
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_EXACT.has(pathname)) return true;
