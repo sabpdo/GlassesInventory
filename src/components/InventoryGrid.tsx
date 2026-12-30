@@ -57,6 +57,18 @@ export function InventoryGrid() {
     searchParams.get("hideOut") === "1"
   );
 
+  // Debounce free-text filters so each keystroke does not fire an API
+  // request plus a router.replace.
+  const [debouncedQ, setDebouncedQ] = useState(q);
+  const [debouncedDesc, setDebouncedDesc] = useState(descPrefix);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setDebouncedQ(q);
+      setDebouncedDesc(descPrefix);
+    }, 250);
+    return () => window.clearTimeout(t);
+  }, [q, descPrefix]);
+
   const [rows, setRows] = useState<FrameRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -72,20 +84,20 @@ export function InventoryGrid() {
 
   const queryString = useMemo(() => {
     const params = new URLSearchParams();
-    if (q.trim()) params.set("q", q.trim());
+    if (debouncedQ.trim()) params.set("q", debouncedQ.trim());
     if (selectedManufacturers.length)
       params.set("manufacturer", selectedManufacturers.join(","));
     if (selectedColors.length) params.set("color", selectedColors.join(","));
-    if (descPrefix.trim()) params.set("desc", descPrefix.trim());
+    if (debouncedDesc.trim()) params.set("desc", debouncedDesc.trim());
     if (sort !== "manufacturer") params.set("sort", sort);
     if (dir !== defaultSortDir(sort)) params.set("dir", dir);
     if (hideOutOfStock) params.set("hideOut", "1");
     return params.toString();
   }, [
-    q,
+    debouncedQ,
     selectedManufacturers,
     selectedColors,
-    descPrefix,
+    debouncedDesc,
     sort,
     dir,
     hideOutOfStock,
@@ -112,7 +124,9 @@ export function InventoryGrid() {
         if (!res.ok) throw new Error("Failed to load inventory");
         const data: FrameRow[] = await res.json();
         if (cancelled) return;
-        setRows(data);
+        setRows((prev) =>
+          JSON.stringify(prev) === JSON.stringify(data) ? prev : data
+        );
         setLastUpdated(new Date());
       } catch (e) {
         if ((e as Error).name === "AbortError") return;
@@ -150,15 +164,20 @@ export function InventoryGrid() {
     loadRows(false);
     loadFilterOptions();
 
+    // Poll inventory every 10s; manufacturer/color options change rarely,
+    // so refresh those only every sixth tick instead of on every poll
+    // (was 3 API requests every 5s per open tab).
+    let tick = 0;
     function schedule() {
       if (cancelled) return;
       timer = window.setTimeout(async () => {
         if (document.visibilityState === "visible") {
+          tick += 1;
           await loadRows(true);
-          await loadFilterOptions();
+          if (tick % 6 === 0) await loadFilterOptions();
         }
         schedule();
-      }, 5000);
+      }, 10000);
     }
     schedule();
 

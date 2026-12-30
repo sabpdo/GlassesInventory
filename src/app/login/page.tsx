@@ -3,7 +3,12 @@
 import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
-import { WelcomeTour } from "@/components/WelcomeTour";
+import dynamic from "next/dynamic";
+
+const WelcomeTour = dynamic(
+  () => import("@/components/WelcomeTour").then((m) => m.WelcomeTour),
+  { ssr: false }
+);
 
 function LoginForm() {
   const params = useSearchParams();

@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { InventoryGrid } from "@/components/InventoryGrid";
 
-export const dynamic = "force-dynamic";
 
 export default function HomePage() {
   // Suspense is required because InventoryGrid uses useSearchParams() to

@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
 import { Navbar } from "@/components/Navbar";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://md-glasses-inventory.vercel.app"),
@@ -32,27 +30,19 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getServerSession(authOptions);
-
+  // No server session read here: it forced every page (login included) to
+  // render dynamically with no-store HTML. Navbar reads the client session,
+  // so public pages can be served as a static, CDN-cached shell.
   return (
     <html lang="en">
       <body>
         <Providers>
-          {session ? (
-            <Navbar
-              userEmail={session.user?.email ?? ""}
-              userName={session.user?.name ?? undefined}
-              officeName={(session.user as { officeName?: string } | undefined)?.officeName}
-              isAdmin={Boolean(
-                (session.user as { isAdmin?: boolean } | undefined)?.isAdmin
-              )}
-            />
-          ) : null}
+          <Navbar />
           <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
             {children}
           </main>

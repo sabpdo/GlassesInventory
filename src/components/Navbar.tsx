@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
 
 const baseLinks = [
@@ -14,18 +14,23 @@ const baseLinks = [
 
 const adminLinks = [{ href: "/admin/users", label: "Team" }];
 
-export function Navbar({
-  userEmail,
-  userName,
-  officeName,
-  isAdmin = false,
-}: {
-  userEmail: string;
-  userName?: string;
-  officeName?: string;
-  isAdmin?: boolean;
-}) {
+export function Navbar() {
   const pathname = usePathname();
+  const { data: session, status } = useSession();
+  const user = session?.user as
+    | { email?: string; name?: string; officeName?: string; isAdmin?: boolean }
+    | undefined;
+  const userEmail = user?.email ?? "";
+  const userName = user?.name ?? undefined;
+  const officeName = user?.officeName;
+  const isAdmin = Boolean(user?.isAdmin);
+  const onPublicPage =
+    pathname === "/login" || pathname === "/register" || pathname.startsWith("/p/");
+  if (onPublicPage || status === "unauthenticated") return null;
+  if (status === "loading") {
+    // Reserve the header height so content does not jump when it appears.
+    return <div aria-hidden className="h-[57px] border-b border-slate-200 bg-white" />;
+  }
   const links = isAdmin ? [...baseLinks, ...adminLinks] : baseLinks;
   return (
     <header className="border-b border-slate-200 bg-white">

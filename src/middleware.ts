@@ -28,6 +28,12 @@ function isPublicPath(pathname: string): boolean {
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // Public paths other than /login never need the session token; decoding
+  // it on every register/pairing/brand-asset request only adds latency.
+  if (pathname !== "/login" && isPublicPath(pathname)) {
+    return NextResponse.next();
+  }
+
   // Edge must decode the same cookie NextAuth sets in production
   // (__Secure-next-auth.session-token on HTTPS).
   const token = await getToken({
@@ -61,5 +67,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api/auth|api/pair|api/register|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!api/auth|api/pair|api/register|_next/static|_next/image|favicon.ico|favicon.svg|favicon-32.png|apple-touch-icon.png|opengraph-image).*)"],
 };
