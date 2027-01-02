@@ -18,6 +18,10 @@ const PUBLIC_EXACT = new Set([
   "/favicon-32.png",
   "/apple-touch-icon.png",
   "/opengraph-image",
+  "/manifest.webmanifest",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable-512.png",
 ]);
 
 function isPublicPath(pathname: string): boolean {
@@ -67,5 +71,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api/auth|api/pair|api/register|_next/static|_next/image|favicon.ico|favicon.svg|favicon-32.png|apple-touch-icon.png|opengraph-image).*)"],
+  matcher: ["/((?!api/auth|api/pair|api/register|_next/static|_next/image|favicon.ico|favicon.svg|favicon-32.png|apple-touch-icon.png|opengraph-image|manifest.webmanifest|icon-192.png|icon-512.png|icon-maskable-512.png).*)"],
 };

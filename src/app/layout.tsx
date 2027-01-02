@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
 import { Navbar } from "@/components/Navbar";
@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://md-glasses-inventory.vercel.app"),
   title: "Glasses Inventory",
   description: "Scan glasses to keep track of what's in stock.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Glasses", statusBarStyle: "default" },
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },
@@ -17,6 +19,8 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Glasses Inventory",
     description: "Scan glasses to keep track of what's in stock.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Glasses", statusBarStyle: "default" },
     url: "https://md-glasses-inventory.vercel.app",
     siteName: "Glasses Inventory",
     type: "website",
@@ -26,9 +30,13 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Glasses Inventory",
     description: "Scan glasses to keep track of what's in stock.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Glasses", statusBarStyle: "default" },
     images: ["/opengraph-image"],
   },
 };
+
+export const viewport: Viewport = { themeColor: "#16294d" };
 
 export default function RootLayout({
   children,

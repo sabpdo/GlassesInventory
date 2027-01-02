@@ -1,7 +1,7 @@
-import { FAVICON_32_PNG_BASE64 } from "@/lib/brand-assets";
+import { ICON_32_PNG_BASE64 } from "@/lib/pwa-icons";
 
 export function GET() {
-  return new Response(Buffer.from(FAVICON_32_PNG_BASE64, "base64"), {
+  return new Response(Buffer.from(ICON_32_PNG_BASE64, "base64"), {
     headers: { "content-type": "image/png", "cache-control": "public, max-age=31536000, immutable" },
   });
 }
